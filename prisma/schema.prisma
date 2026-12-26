@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum DifficultyLevel {
+  facile
+  moyen
+  difficile
+  expert
+}
+
+enum RoomStatus {
+  lobby
+  countdown
+  playing
+  finished
+}
+
+enum MatchMode {
+  solo
+  multiplayer
+}
+
+enum QuestionSourceType {
+  official
+  custom
+  mixed
+}
+
+model User {
+  id                  String            @id @default(cuid())
+  username            String            @unique @db.VarChar(40)
+  email               String?           @unique @db.VarChar(191)
+  passwordHash        String?           @db.VarChar(255)
+  isGuest             Boolean           @default(false)
+  avatarId            String            @default("striker-emerald") @db.VarChar(40)
+  customPhotoUrl      String?           @db.LongText
+  jerseyNumber        Int               @default(10)
+  favoriteClub        String            @default("Canon Yaoundé") @db.VarChar(80)
+  xp                  Int               @default(320)
+  level               Int               @default(1)
+  matchesPlayed       Int               @default(0)
+  wins                Int               @default(0)
+  totalAnswered       Int               @default(0)
+  totalCorrect        Int               @default(0)
+  bestStreak          Int               @default(0)
+  highestScore        Int               @default(0)
+  fastAnswers         Int               @default(0)
+  categoryCorrectJson Json?
+  categoryPlayedJson  Json?
+  categoryBestJson    Json?
+  friendsJson         Json?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  refreshTokens       RefreshToken[]
+  passwordResets      PasswordResetToken[]
+  customQuestions     Question[]        @relation("QuestionAuthor")
+  hostedRooms         Room[]            @relation("RoomHost")
+  roomMemberships     RoomPlayer[]
+  answers             Answer[]
+  scores              Score[]
+  achievements        UserAchievement[]
+  gameHistories       GameHistory[]
+
+  @@index([xp(sort: Desc)])
+  @@index([isGuest])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique @db.VarChar(128)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(128)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id           String     @id @db.VarChar(60)
+  name         String     @db.VarChar(120)
+  shortName    String     @db.VarChar(60)
+  description  String     @db.Text
+  accentColor  String     @db.VarChar(20)
+  iconKey      String     @db.VarChar(40)
+  featuredStat String     @db.VarChar(120)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  questions    Question[]
+}
+
+model Question {
+  id           String          @id @db.VarChar(80)
+  categoryId   String          @db.VarChar(60)
+  difficulty   DifficultyLevel @default(moyen)
+  prompt       String          @db.Text
+  optionsJson  Json
+  correctIndex Int
+  explanation  String          @db.Text
+  isCustom     Boolean         @default(false)
+  authorId     String?
+  authorName   String?         @db.VarChar(60)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  category     Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author       User?           @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  answers      Answer[]
+
+  @@index([categoryId, difficulty])
+  @@index([isCustom, authorId])
+}
+
+model Room {
+  id                   String             @id @default(cuid())
+  code                 String             @unique @db.VarChar(12)
+  roomName             String             @db.VarChar(100)
+  hostId               String
+  mode                 MatchMode          @default(multiplayer)
+  status               RoomStatus         @default(lobby)
+  isTeamMode           Boolean            @default(false)
+  teamCount            Int                @default(2)
+  teamsJson            Json?
+  questionSource       QuestionSourceType @default(official)
+  moderatorSpectator   Boolean            @default(false)
+  categoriesJson       Json
+  difficulty           String             @default("mix") @db.VarChar(20)
+  questionCount        Int                @default(10)
+  timePerQuestion      Int                @default(15)
+  maxPlayers           Int                @default(12)
+  questionIdsJson      Json
+  customQuestionsJson  Json?
+  currentQuestionIndex Int                @default(0)
+  messagesJson         Json?
+  whatsappLink         String?            @db.VarChar(320)
+  lastActivityAt       DateTime           @default(now())
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  host                 User               @relation("RoomHost", fields: [hostId], references: [id], onDelete: Cascade)
+  players              RoomPlayer[]
+  games                Game[]
+
+  @@index([status, lastActivityAt])
+  @@index([mode, status])
+}
+
+model RoomPlayer {
+  id                String   @id @default(cuid())
+  roomId            String
+  userId            String
+  username          String   @db.VarChar(40)
+  avatarId          String   @db.VarChar(40)
+  photoUrl          String?  @db.LongText
+  jerseyNumber      Int      @default(10)
+  level             Int      @default(1)
+  teamId            String?  @db.VarChar(30)
+  isHost            Boolean  @default(false)
+  isReady           Boolean  @default(true)
+  isConnected       Boolean  @default(true)
+  score             Int      @default(0)
+  streak            Int      @default(0)
+  correctCount      Int      @default(0)
+  totalTimeMs       Int      @default(0)
+  lastAnswerCorrect Boolean?
+  lastAnswerTimeMs  Int?
+  joinedAt          DateTime @default(now())
+
+  room              Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId, score(sort: Desc)])
+}
+
+model Game {
+  id             String        @id @default(cuid())
+  roomId         String
+  roomCode       String        @db.VarChar(12)
+  mode           MatchMode
+  configJson     Json
+  standingsJson  Json?
+  startedAt      DateTime      @default(now())
+  finishedAt     DateTime?
+
+  room           Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  answers        Answer[]
+  scores         Score[]
+  histories      GameHistory[]
+
+  @@index([roomCode])
+  @@index([startedAt])
+}
+
+model Answer {
+  id            String   @id @default(cuid())
+  gameId        String
+  userId        String
+  questionId    String   @db.VarChar(80)
+  questionIndex Int
+  selectedIndex Int?
+  isCorrect     Boolean
+  pointsEarned  Int      @default(0)
+  timeTakenMs   Int      @default(0)
+  answeredAt    DateTime @default(now())
+
+  game          Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, userId, questionIndex])
+  @@index([gameId, questionIndex])
+  @@index([userId])
+}
+
+model Score {
+  id           String   @id @default(cuid())
+  gameId       String
+  userId       String
+  rank         Int
+  score        Int
+  correctCount Int
+  totalTimeMs  Int
+  teamId       String?  @db.VarChar(30)
+  xpEarned     Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  game         Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId])
+  @@index([score(sort: Desc)])
+}
+
+model Achievement {
+  id               String            @id @db.VarChar(60)
+  name             String            @db.VarChar(100)
+  description      String            @db.Text
+  requirementLabel String            @db.VarChar(120)
+  accentColor      String            @db.VarChar(20)
+  categoryRef      String?           @db.VarChar(60)
+  targetValue      Int
+  metricKey        String            @db.VarChar(40)
+  createdAt        DateTime          @default(now())
+
+  users            UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String      @db.VarChar(60)
+  unlockedAt    DateTime    @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+model GameHistory {
+  id             String   @id @default(cuid())
+  userId         String
+  gameId         String?
+  roomCode       String   @db.VarChar(12)
+  mode           MatchMode
+  categoriesJson Json
+  difficulty     String   @db.VarChar(20)
+  score          Int
+  correctCount   Int
+  totalQuestions Int
+  rank           Int
+  playerCount    Int
+  xpEarned       Int
+  playedAt       DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game           Game?    @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@index([userId, playedAt(sort: Desc)])
+}

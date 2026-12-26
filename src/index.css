@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Chakra Petch", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --arena-bg: #0d1930;
+  --arena-surface: #152544;
+  --arena-elevated: #1c3158;
+  --arena-turf: #10b981;
+  --arena-electric: #38bdf8;
+  --arena-violet: #a78bfa;
+  --arena-gold: #fbbf24;
+}
+
+html,
+body {
+  background-color: var(--arena-bg);
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Luminous stadium floodlight atmosphere */
+.stadium-glow {
+  background:
+    radial-gradient(65% 45% at 15% 0%, rgba(56, 189, 248, 0.22) 0%, transparent 70%),
+    radial-gradient(60% 45% at 85% 0%, rgba(16, 185, 129, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 45% at 50% 100%, rgba(59, 130, 246, 0.16) 0%, transparent 75%);
+}
+
+/* FC 26 / 27 Ultimate Card Shield Silhouette */
+.fc-card-shape {
+  clip-path: polygon(
+    0% 7%,
+    14% 0%,
+    86% 0%,
+    100% 7%,
+    100% 82%,
+    50% 100%,
+    0% 82%
+  );
+}
+
+/* Subtle metallic foil sheen */
+.fc-foil-shine {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.16) 45%,
+    rgba(255, 255, 255, 0) 70%
+  );
+}
+
+/* Smooth 3D turntable spin on place for revealed FC cards */
+@keyframes fcTurntable {
+  0% {
+    transform: rotateY(0deg);
+  }
+  25% {
+    transform: rotateY(14deg);
+  }
+  50% {
+    transform: rotateY(0deg);
+  }
+  75% {
+    transform: rotateY(-14deg);
+  }
+  100% {
+    transform: rotateY(0deg);
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1930;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b4475;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b5c99;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "QuizArena Football",
+  "description": "Application web PWA de quiz football compétitif en 3D : affrontez vos amis en parties privées ou entraînez-vous en solo sur 13 catégories de football.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

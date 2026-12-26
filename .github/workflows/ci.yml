@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Typecheck, Build & Prisma MySQL
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: dev_database
+          MYSQL_USER: developer
+          MYSQL_PASSWORD: Developer2026!
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -prootpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: mysql://developer:Developer2026!@127.0.0.1:3306/dev_database
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Typecheck (tsc --noEmit)
+        run: npm run lint
+
+      - name: Build frontend (Vite)
+        run: npm run build
+
+      - name: Apply Prisma migrations
+        run: npm run prisma:migrate
+
+      - name: Seed MySQL database
+        run: npm run prisma:seed
