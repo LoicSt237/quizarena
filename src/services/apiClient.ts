@@ -83,9 +83,8 @@ export async function apiRequest<T>(
   }
 
   const contentType = response.headers.get('content-type') || '';
-  const payload = contentType.includes('application/json')
-    ? await response.json().catch(() => ({}))
-    : {};
+  const isJson = contentType.includes('application/json');
+  const payload = isJson ? await response.json().catch(() => ({})) : {};
 
   if (!response.ok) {
     const msg =
@@ -93,6 +92,10 @@ export async function apiRequest<T>(
         ? (payload as { error: string }).error
         : `Erreur réseau (${response.status})`;
     throw new ApiClientError(response.status, msg);
+  }
+
+  if (response.status !== 204 && !isJson) {
+    throw new ApiClientError(response.status, 'Réponse serveur invalide (JSON attendu)');
   }
 
   return payload as T;

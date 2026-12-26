@@ -166,10 +166,10 @@ export const authApi = {
 export const roomApi = {
   async getActivePublicRooms(): Promise<PublicRoomSummary[]> {
     try {
-      const res = await apiRequest<{ rooms: PublicRoomSummary[] }>('/api/rooms/public', {
+      const res = await apiRequest<{ rooms?: PublicRoomSummary[] }>('/api/rooms/public', {
         skipAuthRefresh: true,
       });
-      return res.rooms;
+      return Array.isArray(res?.rooms) ? res.rooms : [];
     } catch {
       return [];
     }
